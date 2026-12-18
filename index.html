@@ -21,6 +21,11 @@ html{scroll-behavior:smooth;scroll-padding-top:76px;background:var(--night)}
 :root{--sb-dn-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1.5 1.5l3.5 3.5 3.5-3.5' fill='none' stroke='%230b1524' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");--sb-up-img:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 7'%3E%3Cpath d='M1.5 5.5l3.5-3.5 3.5 3.5' fill='none' stroke='%230b1524' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 html.sb-top{--sb-down:var(--sb-dn-img)}html.sb-mid{--sb-up:var(--sb-up-img);--sb-down:var(--sb-dn-img)}html.sb-bot{--sb-up:var(--sb-up-img)}
 ::-webkit-scrollbar-corner{background:#0b1524}
+/* Phones hide the styled scrollbar, so draw the same gold handle there. Shown only when the browser's own scrollbar takes no width. */
+#sbar{position:fixed;top:6px;bottom:6px;right:2px;width:8px;z-index:30;border-radius:6px;background:#0b152499;display:none;pointer-events:none}
+html.sb-fake #sbar{display:block}
+#sbar b{position:absolute;left:0;right:0;top:0;height:60px;border-radius:6px;pointer-events:auto;touch-action:none;will-change:transform;background-color:#dba94c;background-image:var(--sb-up,none),var(--sb-down,none),linear-gradient(180deg,#f3d080,#dba94c 50%,#b9842c);background-repeat:no-repeat;background-position:center top 5px,center bottom 5px,0 0;background-size:6px 4.5px,6px 4.5px,100% 100%;box-shadow:0 0 0 1px #0b1524,0 0 6px #edc56e88}
+#sbar b::before{content:"";position:absolute;inset:-6px -2px -6px -16px}
 @supports not selector(::-webkit-scrollbar){html{scrollbar-color:#dba94c #0b1524;scrollbar-width:auto}}
 body{margin:0;background:var(--night);color:var(--cream);font:17px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:var(--dis);line-height:1.04;margin:0;text-wrap:balance}
@@ -40,6 +45,7 @@ p{margin:0}a{color:inherit}img{max-width:100%;display:block}
 :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:6px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
+<div id="sbar" aria-hidden="true"><b></b></div>
 
 <style>
 nav{position:fixed;inset:0 0 auto;z-index:20;transition:background .3s}
@@ -499,11 +505,18 @@ reflect.then(()=>{draw(0);V.classList.add('ok');ST.classList.add('ok');if(still)
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onload="(window.requestIdleCallback||(f=>setTimeout(f,1)))(boot3d,{timeout:600})"></script>
 <script>
 (()=>{let queued=false;
-const root=document.documentElement;let state='';
-const draw=()=>{queued=false;const max=root.scrollHeight-innerHeight;
+const root=document.documentElement,track=document.getElementById('sbar'),thumb=track.firstElementChild;let state='',fake=false,th=0,room=0,max=0;
+// sizes change only on resize or when the page grows, so measure them apart from the scroll position
+const measure=()=>{fake=innerWidth-root.clientWidth===0;root.classList.toggle('sb-fake',fake);max=root.scrollHeight-innerHeight;
+ if(fake){const h=track.clientHeight;th=Math.max(44,Math.round(h*innerHeight/root.scrollHeight));room=h-th;thumb.style.height=th+'px'}};
+const draw=()=>{queued=false;if(root.scrollHeight-innerHeight!==max||(innerWidth-root.clientWidth===0)!==fake)measure();
 const next=max<=0?'':scrollY<8?'sb-top':scrollY>=max-8?'sb-bot':'sb-mid';
-if(next!==state){if(state)root.classList.remove(state);if(next)root.classList.add(next);state=next}};
+if(next!==state){if(state)root.classList.remove(state);if(next)root.classList.add(next);state=next}
+if(fake)thumb.style.transform='translateY('+(max>0?Math.min(1,scrollY/max)*room:0)+'px)'};
 const ask=()=>{if(!queued){queued=true;requestAnimationFrame(draw)}};
-addEventListener('scroll',ask,{passive:true});addEventListener('resize',ask);draw();})();
+// drag the handle to scroll
+let y0=0,s0=0;thumb.addEventListener('pointerdown',e=>{y0=e.clientY;s0=scrollY;thumb.setPointerCapture(e.pointerId);e.preventDefault()});
+thumb.addEventListener('pointermove',e=>{if(thumb.hasPointerCapture(e.pointerId)&&room>0)scrollTo({top:s0+(e.clientY-y0)*max/room,behavior:'instant'})});
+addEventListener('scroll',ask,{passive:true});addEventListener('resize',()=>{measure();ask()});addEventListener('load',()=>{measure();ask()});new ResizeObserver(()=>{measure();ask()}).observe(root);measure();draw();})();
 </script>
 </body></html>
