@@ -29,14 +29,14 @@ p{margin:0}a{color:inherit}img{max-width:100%;display:block}
 /**/.wrap{width:100%;max-width:1240px;margin-inline:auto;padding-inline:max(20px,4vw)}
 /* One gold button everywhere. Shimmer: sweep across, ~0.1s rest, then the next sweep starts. */
 .btn{--sh:1.45s;display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:10px 24px;border:1px solid #f0c66e;border-radius:9px;background:linear-gradient(135deg,#edc56e 0%,#dba94c 50%,#c99335 100%);color:#0b1524;font:700 17px/1.2 Barlow,sans-serif;text-decoration:none;cursor:pointer;position:relative;isolation:isolate;overflow:hidden;box-shadow:0 5px 0 #8d6427,0 9px 20px #0004,inset 0 1px 0 #fff9;transition:transform .18s ease,box-shadow .18s ease,filter .18s ease;-webkit-tap-highlight-color:transparent}
-.btn::after{content:"";position:absolute;z-index:-1;inset:-35% auto -35% -65%;width:42%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,#fff9 48%,transparent);animation:btnShimmer var(--sh) ease-in-out infinite;pointer-events:none}
+.btn::after{content:"";position:absolute;z-index:-1;inset:-35% auto -35% -65%;width:42%;transform:skewX(-22deg);will-change:transform;background:linear-gradient(90deg,transparent,#fff9 48%,transparent);animation:btnShimmer var(--sh) ease-in-out infinite;pointer-events:none}
 .btn:hover{transform:translateY(-2px);filter:brightness(1.07);box-shadow:0 7px 0 #8d6427,0 13px 25px #0006,inset 0 1px 0 #fff9}
 .btn:active{transform:translateY(3px) scale(.985);box-shadow:0 2px 0 #8d6427,0 4px 10px #0005}
 .btn.sm{min-height:42px;padding:6px 16px;font-size:15px;border-radius:8px;box-shadow:0 4px 0 #8d6427,0 7px 14px #0004,inset 0 1px 0 #fff9}
 .btn.sm:hover{box-shadow:0 6px 0 #8d6427,0 10px 18px #0006,inset 0 1px 0 #fff9}
 .btn.sm:active{box-shadow:0 1px 0 #8d6427,0 3px 8px #0005}
 .btn svg,.soc svg{width:21px;height:21px;fill:currentColor;flex:none}.btn>*{position:relative;z-index:1}.btn:focus-visible{outline:3px solid #fff;outline-offset:4px}
-@keyframes btnShimmer{0%{left:-50%}93%,100%{left:112%}}
+@keyframes btnShimmer{0%{transform:translateX(35.714%) skewX(-22deg)}93%,100%{transform:translateX(421.429%) skewX(-22deg)}}
 :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:6px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
 /* Gold scroll progress bar along the top edge; fills as the page scrolls. */
@@ -279,13 +279,12 @@ fr.observe(fc);const fo=new IntersectionObserver(e=>{const w=fv;fv=e[0].isInters
 function fl2(t){wave(t/1000);if(fv)requestAnimationFrame(fl2)}
 }
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-{
+function boot3d(){
 if(window.THREE)try{
 const T=THREE,V=document.getElementById('view'),ST=document.getElementById('stage');let host=V;const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const R=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
-R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.2;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;V.appendChild(R.domElement);
+R.outputEncoding=T.sRGBEncoding;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.2;R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;let shF=0;V.appendChild(R.domElement);
 const C=c=>new T.Color(c).convertSRGBToLinear();
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(32,1,.1,200);sc.fog=new T.Fog(C(0x2a3348),18,80);
 const M=(c,r=.6,m=0,o={})=>new T.MeshStandardMaterial({color:C(c),roughness:r,metalness:m,...o});
@@ -483,11 +482,14 @@ function draw(t){const dt=Math.min(.05,(t-t0)/1000||.016);t0=t;if(!first)first=t
  if(stg){const A=2.56+cx*-.16,r=mob?8.6:10.6,tx=-1.15;cam.position.set(tx+Math.cos(A)*r,3.05-cy*.3,Math.sin(A)*r);cam.lookAt(tx,1.2,0)}
  else{const a=ease(.74,still?2.5:2.74,ss(.1,1,Q)),r=mob?ease(15.5,13.4,Q):ease(10.9,9.8,Q)+Math.sin(Q*Math.PI)*4,h=ease(1.75,2.75,ss(.2,1,Q)),A=a+cx*-.22,tx=ease(.2,-1.2,Q);
   cam.position.set(tx+Math.cos(A)*r,h-cy*.5,Math.sin(A)*r);cam.lookAt(tx,ease(1.3,1.35,Q),0)}
+ // full rate while the van drives in or the doors and cargo move; otherwise every other frame (the idle bob is millimetres)
+ R.shadowMap.needsUpdate=still||inn<1||(stg&&(op<1||busy||KK.some(k=>k>0&&k<1)))||!(shF++&1);
  R.render(sc,cam)}
 window.__draw=draw;window.__3d=true;
 // one renderer, moved to whichever of the two hosts is on screen
 const seen=new Map();let run=false;const on=()=>(seen.get(V)||0)+(seen.get(ST)||0)>0;
-const loop=t=>{if(!on()||document.hidden||still||window.__stop){run=false;return}draw(t);requestAnimationFrame(loop)};const kick=()=>{if(!run&&!still){run=true;requestAnimationFrame(loop)}};
+const cap=matchMedia('(pointer:coarse)').matches?12.5:0;let lt=-1e9;
+const loop=t=>{if(!on()||document.hidden||still||window.__stop){run=false;return}if(t-lt>=cap){lt=t;draw(t)}requestAnimationFrame(loop)};const kick=()=>{if(!run&&!still){run=true;requestAnimationFrame(loop)}};
 const io=new IntersectionObserver(es=>{es.forEach(e=>seen.set(e.target,e.isIntersecting?Math.max(e.intersectionRatio,.001):0));
  const nh=(seen.get(ST)||0)>(seen.get(V)||0)?ST:V;if(nh!==host){host=nh;host.appendChild(R.domElement);size();if(stg){open=0;sp=0}}
  kick();if(still)draw(0)},{threshold:[0,.05,.25,.5,.75,1]});
@@ -498,6 +500,7 @@ reflect.then(()=>{draw(0);V.classList.add('ok');ST.classList.add('ok');if(still)
 
 }
 </script>
+<script async src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onload="(window.requestIdleCallback||(f=>setTimeout(f,1)))(boot3d,{timeout:600})"></script>
 <script>
 (()=>{const bar=document.querySelector('#progress i');let queued=false;
 const root=document.documentElement;let state='';
