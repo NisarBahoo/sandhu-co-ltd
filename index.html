@@ -39,11 +39,7 @@ p{margin:0}a{color:inherit}img{max-width:100%;display:block}
 @keyframes btnShimmer{0%{transform:translateX(35.714%) skewX(-22deg)}93%,100%{transform:translateX(421.429%) skewX(-22deg)}}
 :focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:6px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
-/* Gold scroll progress bar along the top edge; fills as the page scrolls. */
-#progress{position:fixed;top:0;left:0;right:0;height:5px;z-index:30;background:#edc56e22;pointer-events:none}
-#progress i{display:block;height:100%;transform-origin:0 50%;transform:scaleX(0);background:linear-gradient(90deg,#c99335,#edc56e 70%,#fff2c4);box-shadow:0 0 10px #edc56ecc}
 </style></head><body>
-<div id="progress" aria-hidden="true"><i></i></div>
 
 <style>
 nav{position:fixed;inset:0 0 auto;z-index:20;transition:background .3s}
@@ -502,9 +498,9 @@ reflect.then(()=>{draw(0);V.classList.add('ok');ST.classList.add('ok');if(still)
 </script>
 <script async src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" onload="(window.requestIdleCallback||(f=>setTimeout(f,1)))(boot3d,{timeout:600})"></script>
 <script>
-(()=>{const bar=document.querySelector('#progress i');let queued=false;
+(()=>{let queued=false;
 const root=document.documentElement;let state='';
-const draw=()=>{queued=false;const max=root.scrollHeight-innerHeight;bar.style.transform='scaleX('+(max>0?Math.min(1,scrollY/max):0)+')';
+const draw=()=>{queued=false;const max=root.scrollHeight-innerHeight;
 const next=max<=0?'':scrollY<8?'sb-top':scrollY>=max-8?'sb-bot':'sb-mid';
 if(next!==state){if(state)root.classList.remove(state);if(next)root.classList.add(next);state=next}};
 const ask=()=>{if(!queued){queued=true;requestAnimationFrame(draw)}};
